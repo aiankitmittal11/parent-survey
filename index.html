@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<title>Parent Survey</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:     #1a1a2e;
+    --muted:   #6b6e82;
+    --accent:  #e8623a;
+    --accent2: #f4a432;
+    --bg:      #f5f4f0;
+    --card:    #ffffff;
+    --border:  #e4e1db;
+    --radius:  16px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Shell: topbar + scrollable content + sticky footer ── */
+  .shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    height: 100dvh; /* dynamic viewport height — avoids iOS address-bar jump */
+  }
+
+  /* ── Top bar ── */
+  .topbar {
+    flex-shrink: 0;
+    background: var(--ink);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    z-index: 10;
+  }
+  .logo-text {
+    font-family: 'Playfair Display', serif;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    flex-shrink: 0;
+    letter-spacing: 0.2px;
+  }
+  .progress-track {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 99px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+  }
+  .step-counter {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.45);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .step-counter b { color: var(--accent2); font-weight: 700; }
+
+  /* ── Scrollable content area ── */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 24px 16px 16px;
+  }
+
+  /* ── Sticky bottom nav ── */
+  .bottom-nav {
+    flex-shrink: 0;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    padding: 12px 16px calc(12px + var(--safe-bottom));
+    display: flex;
+    gap: 10px;
+    z-index: 10;
+  }
+
+  /* ── Slides ── */
+  .slide { display: none; animation: fadeUp 0.3s ease; }
+  .slide.active { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Welcome card ── */
+  .welcome-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 36px 24px 32px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .welcome-emoji { font-size: 44px; margin-bottom: 16px; line-height: 1; }
+  .welcome-card h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    line-height: 1.25;
+    margin-bottom: 12px;
+  }
+  .welcome-card p {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.65;
+    margin-bottom: 24px;
+  }
+  .pills {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+  .pill {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .pill b { color: var(--accent); }
+
+  /* ── Question card ── */
+  .q-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 24px 20px 20px;
+    border: 1.5px solid var(--border);
+    transition: border-color 0.2s;
+  }
+  .q-card.has-error { border-color: #e74c3c; }
+
+  .q-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .q-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 6px;
+  }
+  .q-hint {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.55;
+    margin-bottom: 20px;
+  }
+  .req { color: var(--accent); }
+
+  /* ── Options — big tap targets ── */
+  .options-list { display: flex; flex-direction: column; gap: 9px; }
+
+  .opt {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1.4;
+    user-select: none;
+    transition: border-color 0.12s, background 0.12s;
+    /* min 48px height guaranteed by padding */
+  }
+  .opt:active { background: rgba(232,98,58,0.06); }
+  .opt.selected {
+    border-color: var(--accent);
+    background: rgba(232,98,58,0.07);
+    font-weight: 500;
+  }
+  .opt input[type="radio"],
+  .opt input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  /* ── Other text ── */
+  .other-input {
+    display: none;
+    margin-top: 8px;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px dashed var(--border);
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    outline: none;
+    background: #fff;
+  }
+  .other-input.show { display: block; }
+  .other-input:focus { border-color: var(--accent); border-style: solid; }
+
+  /* ── Monthly spend sub-field ── */
+  .sub-field {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .sub-field label {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .sub-field input {
+    width: 160px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 16px; /* 16px prevents iOS auto-zoom */
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    outline: none;
+    background: #fff;
+  }
+  .sub-field input:focus { border-color: var(--accent); }
+
+  /* ── Text / email input ── */
+  .plain-input {
+    width: 100%;
+    padding: 15px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-size: 16px; /* prevents iOS zoom */
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    background: #fff;
+    outline: none;
+    margin-top: 4px;
+    transition: border-color 0.15s;
+  }
+  .plain-input:focus { border-color: var(--accent); }
+  .plain-input::placeholder { color: #b8bbc8; }
+
+  /* ── Error ── */
+  .err {
+    display: none;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #e03e3e;
+    font-weight: 500;
+  }
+  .q-card.has-error .err { display: block; }
+
+  /* ── Nav buttons ── */
+  .btn-back {
+    flex-shrink: 0;
+    background: none;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.15s, color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-back:active { background: var(--bg); }
+  .btn-back:disabled { opacity: 0.25; pointer-events: none; }
+
+  .btn-next {
+    flex: 1;
+    height: 52px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.2px;
+    transition: background 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-next:active { transform: scale(0.98); background: #d44e2a; }
+  .btn-next.dark { background: var(--ink); }
+  .btn-next.dark:active { background: #2d2d42; }
+
+  /* ── Email slide extras ── */
+  .email-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 28px 20px 24px;
+    border: 1.5px solid var(--accent2);
+  }
+  .email-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 10px;
+  }
+  .email-card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 6px;
+  }
+  .email-card p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.55;
+    margin-bottom: 16px;
+  }
+
+  /* ── Success card ── */
+  .success-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 48px 24px 40px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .success-emoji { font-size: 52px; margin-bottom: 18px; line-height: 1; }
+  .success-card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    margin-bottom: 12px;
+  }
+  .success-card p {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.65;
+    max-width: 320px;
+    margin: 0 auto;
+  }
+
+  /* ── Spacer so last option not hidden behind bottom nav ── */
+  .scroll-pad { height: 8px; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <span class="logo-text">Parent Survey</span>
+    <div class="progress-track"><div class="progress-fill" id="pFill"></div></div>
+    <div class="step-counter" id="pLabel"><b>0</b> / 6</div>
+  </div>
+
+  <!-- Scrollable content -->
+  <div class="content" id="content">
+
+    <!-- Slide 0 · Welcome -->
+    <div class="slide active" id="s0">
+      <div class="welcome-card">
+        <div class="welcome-emoji">📚</div>
+        <h1>Help shape a premium learning experience for your child</h1>
+        <p>We're building an online premium learning experience for school students. 2 minutes of your time will directly shape what we create.</p>
+        <div class="pills">
+          <div class="pill"><b>6</b> questions</div>
+          <div class="pill"><b>~2</b> mins</div>
+          <div class="pill"><b>100%</b> anonymous</div>
+        </div>
+      </div>
+      <div class="scroll-pad"></div>
+    </div>
+
+    <!-- Slide 1 · Q1 current spend -->
+    <div class="slide" id="s1">
+      <div class="q-card" id="c1">
+        <div class="q-eyebrow">Question 1 of 6</div>
+        <div class="q-title">What do you currently pay for each month for your child? <span class="req">*</span></div>
+        <div class="q-hint">Select all that apply.</div>
+        <div class="options-list">
+          <label class="opt"><input type="checkbox" name="spend" value="Tuition / academic coaching">Tuition / academic coaching</label>
+          <label class="opt"><input type="checkbox" name="spend" value="Coding / technology classes">Coding / technology classes</label>
+          <label class="opt"><input type="checkbox" name="spend" value="Sport / fitness">Sport / fitness</label>
+          <label class="opt"><input type="checkbox" name="spend" value="Music / dance / arts">Music / dance / arts</label>
+          <label class="opt"><input type="checkbox" name="spend" value="Language learning">Language learning</label>
+          <label class="opt"><input type="checkbox" name="spend" value="Reasoning / IQ / Olympiad prep">Reasoning / IQ / Olympiad prep</label>
+          <label class="opt"><input type="checkbox" name="spend" value="None">None of the above</label>
+          <label class="opt"><input type="checkbox" name="spend" value="Other" id="spendOtherCb">Other</label>
+          <input class="other-input" id="spendOtherTxt" type="text" placeholder="Please specify…">
+        </div>
+        <div class="sub-field">
+          <label>Approximate total monthly spend on enrichment (Rs.) — optional</label>
+          <input type="number" name="total_spend" placeholder="e.g. 3000" min="0" inputmode="numeric">
+        </div>
+        <div class="err">Please select at least one option to continue.</div>
+      </div>
+      <div class="scroll-pad"></div>
+    </div>
+
+    <!-- Slide 2 · Q2 priority skill -->
+    <div class="slide" id="s2">
+      <div class="q-card" id="c2">
+        <div class="q-eyebrow">Question 2 of 6</div>
+        <div class="q-title">If your child could get better at one non-school skill this year, which would you choose? <span class="req">*</span></div>
+        <div class="q-hint">Choose one.</div>
+        <div class="options-list">
+          <label class="opt"><input type="radio" name="skill" value="Money decisions and financial habits">Money decisions &amp; financial habits</label>
+          <label class="opt"><input type="radio" name="skill" value="Using AI safely and smartly">Using AI safely and smartly</label>
+          <label class="opt"><input type="radio" name="skill" value="Logical reasoning and critical thinking skills">Logical reasoning &amp; critical thinking skills</label>
+          <label class="opt"><input type="radio" name="skill" value="Entrepreneurship and business basics">Entrepreneurship &amp; business basics</label>
+          <label class="opt"><input type="radio" name="skill" value="Other" id="skillOtherRb">Other</label>
+          <input class="other-input" id="skillOtherTxt" type="text" placeholder="Please specify…">
+        </div>
+        <div class="err">Please select one option to continue.</div>
+      </div>
+      <div class="scroll-pad"></div>
+    </div>
+
+    <!-- Slide 3 · Q3 age group -->
+    <div class="slide" id="s3">
+      <div class="q-card" id="c3">
+        <div class="q-eyebrow">Question 3 of 6</div>
+        <div class="q-title">What is your child's age group? <span class="req">*</span></div>
+        <div class="q-hint">Choose one.</div>
+        <div class="options-list">
+          <label class="opt"><input type="radio" name="age" value="6-8 years">6–8 years</label>
+          <label class="opt"><input type="radio" name="age" value="9-11 years">9–11 years</label>
+          <label class="opt"><input type="radio" name="age" value="12-14 years">12–14 years</label>
+          <label class="opt"><input type="radio" name="age" value="15-18 years">15–18 years</label>
+        </div>
+        <div class="err">Please select one option to continue.</div>
+      </div>
+      <div class="scroll-pad"></div>
+    </div>
+
+    <!-- Slide 4 · Q4 price range -->
+    <div class="slide" id="s4">
+      <div class="q-card" id="c4">
+        <div class="q-eyebrow">Question 4 of 6</div>
+        <div class="q-title">What monthly price would you be happy paying for a high-quality online learning experience? <span class="req">*</span></div>
+        <div class="q-hint">Choose one.</div>
+        <div class="options-list">
+          <label class="opt"><input type="radio" name="price" value="Under Rs. 299">Under Rs. 299</label>
+          <label class="opt"><input type="radio" name="price" value="Rs. 299 - 499">Rs. 299 – 499</label>
+          <label class="opt"><input type="radio" name="price" value="Rs. 500 - 799">Rs. 500 – 799</label>
+          <label class="opt"><input type="radio" name="price" value="Rs. 800 - 1199">Rs. 800 – 1,199</label>
+          <label class="opt"><input type="radio" name="price" value="Rs. 1200 or more">Rs. 1,200 or more</label>
+        </div>
+        <div class="err">Please select one option to continue.</div>
+      </div>
+      <div class="scroll-pad"></div>
+    </div>
+
+    <!-- Slide 5 · Q5 renewal triggers -->
+    <div class="slide" id="s5">
+      <div class="q-card" id="c5">
+        <div class="q-eyebrow">Question 5 of 6</div>
+        <div class="q-title">What evidence would make you continue paying after the first month? <span class="req">*</span></div>
+        <div class="q-hint">Select all that would genuinely matter to you.</div>
+        <div class="options-list">
+          <label class="opt"><input type="checkbox" name="renewal" value="Child's daily streak and engagement">Child's daily streak and engagement</label>
+          <label class="opt"><input type="checkbox" name="renewal" value="Skill assessment showing improvement">Skill assessment showing improvement</label>
+          <label class="opt"><input type="checkbox" name="renewal" value="Real-life behaviour change">Real-life behaviour change (e.g. child asks about saving)</label>
+          <label class="opt"><input type="checkbox" name="renewal" value="Certificate or badge earned">Certificate or badge earned</label>
+          <label class="opt"><input type="checkbox" name="renewal" value="School project improvement">School project improvement</label>
+          <label class="opt"><input type="checkbox" name="renewal" value="Other" id="renewalOtherCb">Other</label>
+          <input class="other-input" id="renewalOtherTxt" type="text" placeholder="Please specify…">
+        </div>
+        <div class="err">Please select at least one option to continue.</div>
+      </div>
+      <div class="scroll-pad"></div>
+    </div>
+
+    <!-- Slide 6 · Q6 objections -->
+    <div class="slide" id="s6">
+      <div class="q-card" id="c6">
+        <div class="q-eyebrow">Question 6 of 6</div>
+        <div class="q-title">What would stop you from buying? <span class="req">*</span></div>
+        <div class="q-hint">Select all that apply.</div>
+        <div class="options-list">
+          <label class="opt"><input type="checkbox" name="objection" value="Too much screen time">Too much screen time</label>
+          <label class="opt"><input type="checkbox" name="objection" value="Privacy / data concerns">Privacy / data concerns</label>
+          <label class="opt"><input type="checkbox" name="objection" value="Doesn't feel serious enough">Doesn't feel serious enough</label>
+          <label class="opt"><input type="checkbox" name="objection" value="Child might get bored quickly">Child might get bored quickly</label>
+          <label class="opt"><input type="checkbox" name="objection" value="I prefer a live teacher">I prefer a live teacher</label>
+          <label class="opt"><input type="checkbox" name="objection" value="Unclear value / ROI">Unclear value / ROI</label>
+          <label class="opt"><input type="checkbox" name="objection" value="Other" id="objOtherCb">Other</label>
+          <input class="other-input" id="objOtherTxt" type="text" placeholder="Please specify…">
+        </div>
+        <div class="err">Please select at least one option to continue.</div>
+      </div>
+      <div class="scroll-pad"></div>
+    </div>
+
+    <!-- Slide 7 · Optional email -->
+    <div class="slide" id="s7">
+      <div class="email-card">
+        <div class="email-eyebrow">Almost done · Optional</div>
+        <h2>Join our founding 200 families</h2>
+        <p>Leave your email for early access and a 30-day free trial. No spam, ever — we promise.</p>
+        <input class="plain-input" type="email" name="email" placeholder="your@email.com" inputmode="email" autocomplete="email">
+      </div>
+      <div class="scroll-pad"></div>
+    </div>
+
+    <!-- Slide 8 · Success -->
+    <div class="slide" id="s8">
+      <div class="success-card">
+        <div class="success-emoji">🎉</div>
+        <h2>Thank you!</h2>
+        <p>Your answers will directly shape what we build. We'll reach out if you left your email — you're on the early-access list.</p>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- Sticky bottom nav -->
+  <div class="bottom-nav" id="bottomNav">
+    <button class="btn-back" id="btnBack" onclick="goBack()" disabled aria-label="Back">&#8592;</button>
+    <button class="btn-next" id="btnNext" onclick="goNext()">Let's start &rarr;</button>
+  </div>
+
+</div><!-- /shell -->
+
+<script>
+var cur = 0;
+var TOTAL = 6;
+
+/* ── slide map ── */
+var slides   = Array.from(document.querySelectorAll('.slide'));
+var btnBack  = document.getElementById('btnBack');
+var btnNext  = document.getElementById('btnNext');
+var bottomNav = document.getElementById('bottomNav');
+
+/* ── progress ── */
+function updateProgress(idx) {
+  var qDone = idx <= 0 ? 0 : idx >= 7 ? TOTAL : idx;
+  var pct = Math.round(qDone / TOTAL * 100);
+  document.getElementById('pFill').style.width = pct + '%';
+  document.getElementById('pLabel').innerHTML = '<b>' + qDone + '</b> / ' + TOTAL;
+}
+
+/* ── go to slide ── */
+function goTo(idx) {
+  slides[cur].classList.remove('active');
+  slides[idx].classList.add('active');
+  cur = idx;
+  document.getElementById('content').scrollTo({ top: 0, behavior: 'smooth' });
+  updateProgress(idx);
+
+  // back button
+  btnBack.disabled = (idx === 0);
+
+  // next button label & style
+  btnNext.classList.remove('dark');
+  if (idx === 0)  { btnNext.textContent = "Let's start →"; }
+  else if (idx === 7) { btnNext.textContent = 'Submit →'; btnNext.classList.add('dark'); }
+  else if (idx === 8) { bottomNav.style.display = 'none'; }
+  else { btnNext.textContent = 'Continue →'; }
+}
+
+/* ── back ── */
+function goBack() {
+  if (cur > 0) goTo(cur - 1);
+}
+
+/* ── next / validate ── */
+function goNext() {
+  if (cur === 8) return;
+  if (cur === 0) { goTo(1); return; }
+  if (cur === 7) { submitSurvey(); return; }
+
+  var cardId = 'c' + cur;
+  var card = document.getElementById(cardId);
+
+  if (card && !isAnswered(cur)) {
+    card.classList.add('has-error');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (card) card.classList.remove('has-error');
+  goTo(cur + 1);
+}
+
+/* ── validation ── */
+function isAnswered(q) {
+  if (q === 1) return document.querySelectorAll('[name="spend"]:checked').length > 0;
+  if (q === 2) return !!document.querySelector('[name="skill"]:checked');
+  if (q === 3) return !!document.querySelector('[name="age"]:checked');
+  if (q === 4) return !!document.querySelector('[name="price"]:checked');
+  if (q === 5) return document.querySelectorAll('[name="renewal"]:checked').length > 0;
+  if (q === 6) return document.querySelectorAll('[name="objection"]:checked').length > 0;
+  return true;
+}
+
+/* ── option highlighting + clear error ── */
+document.querySelectorAll('.opt').forEach(function(label) {
+  var inp = label.querySelector('input');
+  if (!inp) return;
+  inp.addEventListener('change', function() {
+    if (inp.type === 'radio') {
+      document.querySelectorAll('[name="' + inp.name + '"]').forEach(function(r) {
+        r.closest('.opt').classList.toggle('selected', r.checked);
+      });
+    } else {
+      label.classList.toggle('selected', inp.checked);
+    }
+    var card = label.closest('.q-card');
+    if (card) card.classList.remove('has-error');
+  });
+});
+
+/* ── "other" fields ── */
+function bindOther(cbId, txtId) {
+  var cb = document.getElementById(cbId);
+  var txt = document.getElementById(txtId);
+  if (!cb || !txt) return;
+  cb.addEventListener('change', function() {
+    txt.classList.toggle('show', cb.checked);
+    if (cb.checked) setTimeout(function(){ txt.focus(); }, 50);
+  });
+}
+bindOther('spendOtherCb',  'spendOtherTxt');
+bindOther('renewalOtherCb','renewalOtherTxt');
+bindOther('objOtherCb',    'objOtherTxt');
+
+var skillRb  = document.getElementById('skillOtherRb');
+var skillTxt = document.getElementById('skillOtherTxt');
+if (skillRb) {
+  skillRb.addEventListener('change', function() {
+    skillTxt.classList.toggle('show', skillRb.checked);
+    if (skillRb.checked) setTimeout(function(){ skillTxt.focus(); }, 50);
+  });
+}
+
+/* ── collect data ── */
+function collect() {
+  var d = {};
+
+  var spendVals = Array.from(document.querySelectorAll('[name="spend"]:checked')).map(function(c) {
+    return c.value === 'Other' ? 'Other: ' + (document.getElementById('spendOtherTxt').value || '') : c.value;
+  });
+  d.Q1_current_spend         = spendVals.join(' | ');
+  d.Q1_total_monthly_spend   = (document.querySelector('[name="total_spend"]') || {}).value || '';
+
+  var skillEl = document.querySelector('[name="skill"]:checked');
+  var skillVal = skillEl ? skillEl.value : '';
+  if (skillVal === 'Other') skillVal = 'Other: ' + (document.getElementById('skillOtherTxt').value || '');
+  d.Q2_priority_skill = skillVal;
+
+  var ageEl = document.querySelector('[name="age"]:checked');
+  d.Q3_child_age_group = ageEl ? ageEl.value : '';
+
+  var priceEl = document.querySelector('[name="price"]:checked');
+  d.Q4_price_range = priceEl ? priceEl.value : '';
+
+  var renewVals = Array.from(document.querySelectorAll('[name="renewal"]:checked')).map(function(c) {
+    return c.value === 'Other' ? 'Other: ' + (document.getElementById('renewalOtherTxt').value || '') : c.value;
+  });
+  d.Q5_renewal_triggers = renewVals.join(' | ');
+
+  var objVals = Array.from(document.querySelectorAll('[name="objection"]:checked')).map(function(c) {
+    return c.value === 'Other' ? 'Other: ' + (document.getElementById('objOtherTxt').value || '') : c.value;
+  });
+  d.Q6_objections = objVals.join(' | ');
+
+  var emailEl = document.querySelector('[name="email"]');
+  d.Optional_email = emailEl ? emailEl.value : '';
+  d.Submitted_at   = new Date().toISOString();
+  return d;
+}
+
+/* ── submit ── */
+var SHEET_URL = 'https://script.google.com/macros/s/AKfycbxpDENgZZLlwLg20s8d6yIMO6-UJ3tnk0QyL_n0Y88lt3zhluF0A8wDHeABatikAFc/exec';
+
+function submitSurvey() {
+  var data = collect();
+
+  // Show loading state
+  btnNext.disabled = true;
+  btnNext.textContent = 'Submitting…';
+  btnBack.disabled = true;
+
+  fetch(SHEET_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  .then(function() {
+    goTo(8);
+  })
+  .catch(function() {
+    // Still go to success — data saved locally as fallback
+    try {
+      var all = JSON.parse(localStorage.getItem('lw_survey_v1') || '[]');
+      all.push(data);
+      localStorage.setItem('lw_survey_v1', JSON.stringify(all));
+    } catch(e) {}
+    goTo(8);
+  })
+  .finally(function() {
+    btnNext.disabled = false;
+    btnBack.disabled = false;
+  });
+}
+
+/* ── init ── */
+updateProgress(0);
+</script>
+</body>
+</html>
